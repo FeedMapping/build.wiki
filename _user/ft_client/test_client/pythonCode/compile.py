@@ -1,9 +1,10 @@
 import os
 os.environ["IREE_LLVMAOT_DISABLE_NVPTX"] = "1"
+os.environ["MLIR_CRASH_REPRODUCER_DIRECTORY"] = "1"
 os.environ["IREE_SAVE_TEMPS"] = "/tmp/iree"  # For debugging
 
 import tensorflow as tf
-from iree.compiler.tools import tf as iree_tf_compiler
+from iree.compiler.tools import tf as tfc
 
 class AddModule(tf.Module):
     @tf.function(input_signature=[
@@ -24,13 +25,13 @@ def export_model():
     )
 
     # Compile with minimal required flags
-    iree_tf_compiler.compile_saved_model(
+    tfc.compile_saved_model(
         "add_model",
-        exported_names=["serving_default"],
-        output_file="add_module.vmfb",
-        target_backends=["llvm-cpu"],
-        import_type="SIGNATURE_DEF",
         saved_model_tags={"serve"},
+        import_type="SIGNATURE_DEF",
+        target_backends=["llvm-cpu"],
+        output_file="add_module.vmfb",
+        exported_names=["serving_default"],
         extra_args=[
             # Essential flags for IREE 3.5.0rc
             "--iree-input-demote-i64-to-i32",
